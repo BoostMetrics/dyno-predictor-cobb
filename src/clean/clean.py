@@ -75,6 +75,8 @@ def clean_car_info(raw: pd.DataFrame, salt: str) -> pd.DataFrame:
     )
     df.loc[stock_mask, "tuning_stage"] = 0
     df.loc[df["tuning_stage"] > 5, "tuning_stage"] = pd.NA
+    # Stage 2 + include downpipe, even when the sheet does not mention it
+    df.loc[(df["tuning_stage"] >= 2).fillna(False), "has_exhaust_up"] = True
 
     # Owner
     df["owner_key"] = df["Name"].apply(lambda name: anonymize(name, salt))
