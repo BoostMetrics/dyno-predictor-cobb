@@ -54,28 +54,37 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def evaluate(
-    model: LGBMRegressor, features: pd.DataFrame, target: pd.Series, groups: pd.Series
-) -> float:
-    """Return the mean MAPE over 5 GroupKFold splits by vehicle."""
+    model: LGBMRegressor,
+    features: pd.DataFrame,
+    target: pd.Series,
+    groups: pd.Series,
+    factory_hp: pd.Series,
+) -> tuple[float, float]:
+    """Return the mean MAPE and MAE in HP over 5 GroupKFold splits by vehicle."""
     gkf = GroupKFold(n_splits=5)
     scores: list[float] = []
+    maes: list[float] = []
     for train_idx, test_idx in gkf.split(features, groups=groups):
         model.fit(features.iloc[train_idx], target.iloc[train_idx])
         pred = model.predict(features.iloc[test_idx])
         y_test = target.iloc[test_idx]
         scores.append(((y_test - pred).abs() / y_test).mean())
-    return sum(scores) / len(scores)
+        factory_test = factory_hp.iloc[test_idx]
+        hp_error = (y_test - pred).abs() * factory_test
+        maes.append(hp_error.mean())
+    return sum(scores) / len(scores), sum(maes) / len(maes)
 
 
 def main() -> None:
-    """Evaluate the ratio model,print MAPE, train it on all runs and save it."""
+    """Evaluate the ratio model (MAPE, MAE), train it on all runs and save it."""
     df = load_data()
     features = build_features(df)
     y_ratio = df["hp_peak"] / df["factory_hp"]
     groups = df["vehicle_key"]
+    factory_hp = df["factory_hp"]
     lgbm = LGBMRegressor(min_child_samples=10, verbose=-1)
-    score = evaluate(lgbm, features, y_ratio, groups)
-    print(score)
+    mape, mae = evaluate(lgbm, features, y_ratio, groups, factory_hp)
+    print(f"MAPE: {mape}, MAE: {mae}")
     lgbm.fit(features, y_ratio)
     MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump({"model": lgbm, "columns": list(features.columns)}, MODEL_PATH)
