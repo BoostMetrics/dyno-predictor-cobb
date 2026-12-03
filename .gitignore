@@ -5,9 +5,11 @@ Dynovenv/
 __pycache__/
 *.pyc
 
+
 # Notebooks
 .ipynb_checkpoints/
 sandbox/
+
 
 # Données (trop lourdes, et il y a des noms de personnes)
 data/
@@ -16,6 +18,8 @@ data/
 *.parquet
 *.duckdb
 
+# Modèles entraînés (refabriqués par src/model/train.py)
+models/
 
 # Secrets
 .env
