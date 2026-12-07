@@ -85,7 +85,7 @@ def clean_car_info(raw: pd.DataFrame, salt: str) -> pd.DataFrame:
 
 
 def clean_dyno_runs(raw: pd.DataFrame) -> pd.DataFrame:
-    """keep first measure per run/rpm"""
+    """Drop invalid points and excluded runs, keep first measure per run/rpm."""
     df = raw.drop(columns="Unnamed: 0")
     df = df[(df["RPM"] > 0) & (df["HP"] > 0) & (df["Torque"] > 0)]
     df = df.rename(
