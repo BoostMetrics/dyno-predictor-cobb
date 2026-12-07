@@ -102,7 +102,7 @@ def add_factory_hp(run_summary: pd.DataFrame) -> pd.DataFrame:
 
 
 def main() -> None:
-    """Import files and print shape"""
+    """Build run_summary (peaks, AUC, gain, factory specs) and save it."""
     car_info = pd.read_parquet(CLEAN_DIR / "car_info.parquet")
     dyno_runs = pd.read_parquet(CLEAN_DIR / "dyno_runs.parquet")
     peaks = compute_peaks(dyno_runs)

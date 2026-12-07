@@ -85,7 +85,7 @@ def clean_car_info(raw: pd.DataFrame, salt: str) -> pd.DataFrame:
 
 
 def clean_dyno_runs(raw: pd.DataFrame) -> pd.DataFrame:
-    """Drop invalid points, exclude atypical runs and merge duplicated points."""
+    """keep first measure per run/rpm"""
     df = raw.drop(columns="Unnamed: 0")
     df = df[(df["RPM"] > 0) & (df["HP"] > 0) & (df["Torque"] > 0)]
     df = df.rename(
@@ -105,7 +105,7 @@ def clean_dyno_runs(raw: pd.DataFrame) -> pd.DataFrame:
 
 
 def main() -> None:
-    """Read data/raw, clean both tables, keep common runs and write data/clean."""
+    """Read data/raw, clean tables, keep common runs and write data/clean."""
     load_dotenv()
     salt = os.environ["SEL"]
 

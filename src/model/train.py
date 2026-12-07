@@ -43,7 +43,7 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
     ].copy()
 
     feature.loc[feature["is_e85"], "fuel_octane"] = 105
-    for col in ["factory_hp", "boost_target", "tuning_stage", "fuel_octane"]:
+    for col in ["boost_target", "tuning_stage", "fuel_octane"]:
         feature[f"{col}_missing"] = feature[col].isna()
         feature[col] = feature[col].fillna(0)
 
