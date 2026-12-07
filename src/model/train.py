@@ -2,7 +2,7 @@
 # @Author  : BoostMetrics
 # @Date    : 2026-12-02
 
-"""Train the dyno power ratio model on run_summary."""
+"""Train the dyno power and torque ratio model on run_summary."""
 
 from pathlib import Path
 
@@ -12,7 +12,8 @@ from lightgbm import LGBMRegressor
 import joblib
 
 MARTS_DIR = Path("data") / "marts"
-MODEL_PATH = Path("models") / "ratio_model.joblib"
+HP_MODEL_PATH = Path("models") / "hp_ratio_model.joblib"
+TQ_MODEL_PATH = Path("models") / "tq_ratio_model.joblib"
 
 
 def load_data() -> pd.DataFrame:
@@ -58,9 +59,9 @@ def evaluate(
     features: pd.DataFrame,
     target: pd.Series,
     groups: pd.Series,
-    factory_hp: pd.Series,
+    factory: pd.Series,
 ) -> tuple[float, float]:
-    """Return the mean MAPE and MAE in HP over 5 GroupKFold splits by vehicle."""
+    """Return the mean MAPE and MAE in the target's unit"""
     gkf = GroupKFold(n_splits=5)
     scores: list[float] = []
     maes: list[float] = []
@@ -69,25 +70,41 @@ def evaluate(
         pred = model.predict(features.iloc[test_idx])
         y_test = target.iloc[test_idx]
         scores.append(((y_test - pred).abs() / y_test).mean())
-        factory_test = factory_hp.iloc[test_idx]
-        hp_error = (y_test - pred).abs() * factory_test
-        maes.append(hp_error.mean())
+        factory_test = factory.iloc[test_idx]
+        error = (y_test - pred).abs() * factory_test
+        maes.append(error.mean())
     return sum(scores) / len(scores), sum(maes) / len(maes)
 
 
+def train_and_save(
+    features: pd.DataFrame,
+    groups: pd.Series,
+    target: pd.Series,
+    factory: pd.Series,
+    path: Path,
+) -> None:
+    """Evaluate a ratio model (MAPE, MAE), train it on all runs and save it."""
+    lgbm = LGBMRegressor(min_child_samples=10, verbose=-1)
+    mape, mae = evaluate(lgbm, features, target, groups, factory)
+    print(f"{path.stem} -> MAPE: {mape}, MAE: {mae}")
+    lgbm.fit(features, target)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump({"model": lgbm, "columns": list(features.columns)}, path)
+
+
 def main() -> None:
-    """Evaluate the ratio model (MAPE, MAE), train it on all runs and save it."""
+    """Train and save the power and torque ratio models."""
     df = load_data()
     features = build_features(df)
-    y_ratio = df["hp_peak"] / df["factory_hp"]
     groups = df["vehicle_key"]
-    factory_hp = df["factory_hp"]
-    lgbm = LGBMRegressor(min_child_samples=10, verbose=-1)
-    mape, mae = evaluate(lgbm, features, y_ratio, groups, factory_hp)
-    print(f"MAPE: {mape}, MAE: {mae}")
-    lgbm.fit(features, y_ratio)
-    MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump({"model": lgbm, "columns": list(features.columns)}, MODEL_PATH)
+
+    # Power: measured hp / factory hp
+    y_ratio = df["hp_peak"] / df["factory_hp"]
+    train_and_save(features, groups, y_ratio, df["factory_hp"], HP_MODEL_PATH)
+
+    # Torque: measured lb-ft converted to Nm / factory Nm
+    y_tq_ratio = df["tq_peak"] * 1.356 / df["factory_tq_nm"]
+    train_and_save(features, groups, y_tq_ratio, df["factory_tq_nm"], TQ_MODEL_PATH)
 
 
 if __name__ == "__main__":
