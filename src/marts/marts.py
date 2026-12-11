@@ -83,7 +83,7 @@ def compute_gain_hp(run_summary: pd.DataFrame) -> pd.DataFrame:
 
 
 def add_factory_hp(run_summary: pd.DataFrame) -> pd.DataFrame:
-    """Add factory_hp and factory_tq_nm"""
+    """Add factory_hp and factory_tq_nm, "displacement_l", "aspiration", "cylinders"""
     factory_hp = pd.read_csv(FACTORY_SPECS_PATH)
     run_hp_sum = run_summary.merge(factory_hp, on="vehicle_model")
     factory_match = run_hp_sum[
@@ -92,11 +92,21 @@ def add_factory_hp(run_summary: pd.DataFrame) -> pd.DataFrame:
     ]
 
     run_table = run_summary.merge(
-        factory_match[["run", "factory_hp", "factory_tq_nm"]],
+        factory_match[
+            [
+                "run",
+                "factory_hp",
+                "factory_tq_nm",
+                "displacement_l",
+                "aspiration",
+                "cylinders",
+            ]
+        ],
         how="left",
         on="run",
         validate="one_to_one",
     )
+    run_table["cylinders"] = run_table["cylinders"].astype("Int64")
 
     return run_table
 
