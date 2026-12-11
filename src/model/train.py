@@ -14,6 +14,7 @@ import joblib
 MARTS_DIR = Path("data") / "marts"
 HP_MODEL_PATH = Path("models") / "hp_ratio_model.joblib"
 TQ_MODEL_PATH = Path("models") / "tq_ratio_model.joblib"
+POWER_BINS = [0, 250, 450, 650]
 
 
 def load_data() -> pd.DataFrame:
@@ -60,20 +61,22 @@ def evaluate(
     target: pd.Series,
     groups: pd.Series,
     factory: pd.Series,
-) -> tuple[float, float]:
-    """Return the mean MAPE and MAE in the target's unit"""
+) -> tuple[float, float, pd.Series]:
+    """Return mean MAPE, mean MAE (target's unit) and out-of-fold predictions."""
     gkf = GroupKFold(n_splits=5)
     scores: list[float] = []
     maes: list[float] = []
+    oof_pred = pd.Series(index=target.index, dtype=float)
     for train_idx, test_idx in gkf.split(features, groups=groups):
         model.fit(features.iloc[train_idx], target.iloc[train_idx])
         pred = model.predict(features.iloc[test_idx])
+        oof_pred.iloc[test_idx] = pred
         y_test = target.iloc[test_idx]
         scores.append(((y_test - pred).abs() / y_test).mean())
         factory_test = factory.iloc[test_idx]
         error = (y_test - pred).abs() * factory_test
         maes.append(error.mean())
-    return sum(scores) / len(scores), sum(maes) / len(maes)
+    return sum(scores) / len(scores), sum(maes) / len(maes), oof_pred
 
 
 def train_and_save(
@@ -85,11 +88,24 @@ def train_and_save(
 ) -> None:
     """Evaluate a ratio model (MAPE, MAE), train it on all runs and save it."""
     lgbm = LGBMRegressor(min_child_samples=10, verbose=-1)
-    mape, mae = evaluate(lgbm, features, target, groups, factory)
+    mape, mae, oof_pred = evaluate(lgbm, features, target, groups, factory)
+    intervals = compute_intervals(target, oof_pred, features["factory_hp"])
+    print(intervals)
     print(f"{path.stem} -> MAPE: {mape}, MAE: {mae}")
     lgbm.fit(features, target)
     path.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump({"model": lgbm, "columns": list(features.columns)}, path)
+    joblib.dump(
+        {"model": lgbm, "columns": list(features.columns), "intervals": intervals}, path
+    )
+
+
+def compute_intervals(
+    target: pd.Series, oof_pred: pd.Series, factory_hp: pd.Series
+) -> pd.DataFrame:
+    """Return the 10% and 90% true/predicted ratio per factory power band."""
+    tranche = pd.cut(factory_hp, bins=POWER_BINS)
+    ratio = (target / oof_pred).groupby(tranche, observed=True)
+    return pd.DataFrame({"low": ratio.quantile(0.1), "high": ratio.quantile(0.9)})
 
 
 def main() -> None:
@@ -104,7 +120,13 @@ def main() -> None:
 
     # Torque: measured lb-ft converted to Nm / factory Nm
     y_tq_ratio = df["tq_peak"] * 1.356 / df["factory_tq_nm"]
-    train_and_save(features, groups, y_tq_ratio, df["factory_tq_nm"], TQ_MODEL_PATH)
+    train_and_save(
+        features,
+        groups,
+        y_tq_ratio,
+        df["factory_tq_nm"],
+        TQ_MODEL_PATH,
+    )
 
 
 if __name__ == "__main__":
