@@ -49,7 +49,7 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
 
     make_dummies = pd.get_dummies(df["vehicle_make"], prefix="make")
     model_dummies = pd.get_dummies(df["vehicle_model"], prefix="model")
-    fuel_dummies = pd.get_dummies(df["fuel_octane"], prefix="fuel")
+    fuel_dummies = pd.get_dummies(df["fuel_type"], prefix="fuel")
 
     feature = pd.concat([feature, make_dummies, model_dummies, fuel_dummies], axis=1)
 
