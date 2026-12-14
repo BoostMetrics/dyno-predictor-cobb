@@ -27,14 +27,13 @@ def load_data() -> pd.DataFrame:
 
 
 def build_features(df: pd.DataFrame) -> pd.DataFrame:
-    """Build model features: E85 octane, missing flags and one-hot car names."""
+    """Build model features: E85 octane, missing flags, one-hot fuel and car names."""
 
     feature = df[
         [
             "factory_hp",
             "boost_target",
             "fuel_octane",
-            "is_e85",
             "turbo_up",
             "has_exhaust_up",
             "has_intake_up",
@@ -43,14 +42,16 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
         ]
     ].copy()
 
-    feature.loc[feature["is_e85"], "fuel_octane"] = 105
+    feature.loc[(df["fuel_type"] == "e85").fillna(False), "fuel_octane"] = 105
     for col in ["boost_target", "tuning_stage", "fuel_octane"]:
         feature[f"{col}_missing"] = feature[col].isna()
         feature[col] = feature[col].fillna(0)
 
     make_dummies = pd.get_dummies(df["vehicle_make"], prefix="make")
     model_dummies = pd.get_dummies(df["vehicle_model"], prefix="model")
-    feature = pd.concat([feature, make_dummies, model_dummies], axis=1)
+    fuel_dummies = pd.get_dummies(df["fuel_octane"], prefix="fuel")
+
+    feature = pd.concat([feature, make_dummies, model_dummies, fuel_dummies], axis=1)
 
     return feature
 

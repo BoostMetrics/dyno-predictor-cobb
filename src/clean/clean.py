@@ -65,7 +65,12 @@ def clean_car_info(raw: pd.DataFrame, salt: str) -> pd.DataFrame:
     df["fuel_octane"] = (
         specs.str.extract(r"(\d{2,3})\s*oct", flags=re.IGNORECASE)[0]
     ).astype(float)
-    df["is_e85"] = specs.str.contains(r"e-?85|flex", case=False)
+    # One fuel per run: pump by default, overwritten by E85 then race fuel
+    df["fuel_type"] = pd.NA
+    df.loc[df["fuel_octane"].notna(), "fuel_type"] = "pump"
+    df.loc[specs.str.contains(r"e-?85|flex", case=False), "fuel_type"] = "e85"
+    is_race = specs.str.contains(r"c16|ms109|race fuel|race gas", case=False)
+    df.loc[is_race & ~specs.str.contains("50/50"), "fuel_type"] = "race"
     df["turbo_up"] = specs.str.contains(TURBO_REGEX, case=False)
 
     # VF4x is stock on WRX STI only
