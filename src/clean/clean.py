@@ -53,6 +53,8 @@ def clean_car_info(raw: pd.DataFrame, salt: str) -> pd.DataFrame:
     df["boost_target"] = (
         specs.str.extract(r"(\d+(?:\.\d+)?)\s*psi", flags=re.IGNORECASE)[0]
     ).astype(float)
+    # Typos like "185psi" for 18.5: no real build runs above 60 psi
+    df.loc[df["boost_target"] > 60, "boost_target"] = pd.NA
     df["fuel_octane"] = (
         specs.str.extract(r"(\d{2,3})\s*oct", flags=re.IGNORECASE)[0]
     ).astype(float)
