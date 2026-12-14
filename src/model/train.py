@@ -87,7 +87,7 @@ def train_and_save(
     path: Path,
 ) -> None:
     """Evaluate a ratio model (MAPE, MAE), train it on all runs and save it."""
-    lgbm = LGBMRegressor(min_child_samples=10, verbose=-1)
+    lgbm = LGBMRegressor(min_child_samples=10, verbose=-1, random_state=42)
     mape, mae, oof_pred = evaluate(lgbm, features, target, groups, factory)
     intervals = compute_intervals(target, oof_pred, features["factory_hp"])
     print(intervals)
@@ -109,7 +109,7 @@ def compute_intervals(
 
 
 def main() -> None:
-    """Train and save the power and torque ratio models."""
+    """Train and save the power and torque ratio model."""
     df = load_data()
     features = build_features(df)
     groups = df["vehicle_key"]
