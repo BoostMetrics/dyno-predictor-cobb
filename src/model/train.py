@@ -2,7 +2,7 @@
 # @Author  : BoostMetrics
 # @Date    : 2026-12-02
 
-"""Train the dyno power and torque ratio model on run_summary."""
+"""Train the dyno power and torque ratio models on run_summary."""
 
 from pathlib import Path
 
@@ -18,11 +18,11 @@ POWER_BINS = [0, 250, 450, 650]
 
 
 def load_data() -> pd.DataFrame:
-    """Load run_summary and keep runs with a factory_hp reference"""
+    """Load run_summary, keep runs with a factory reference, drop test runs."""
 
     summary = pd.read_parquet(MARTS_DIR / "run_summary.parquet")
     summary = summary[summary["factory_hp"].notnull()]
-
+    summary = summary[~summary["is_test_run"]]
     return summary
 
 
@@ -111,6 +111,7 @@ def compute_intervals(
 def main() -> None:
     """Train and save the power and torque ratio model."""
     df = load_data()
+    print(f"{len(df)} runs used for training")
     features = build_features(df)
     groups = df["vehicle_key"]
 

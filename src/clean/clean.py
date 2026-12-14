@@ -58,11 +58,14 @@ def clean_car_info(raw: pd.DataFrame, salt: str) -> pd.DataFrame:
     ).astype(float)
     df["is_e85"] = specs.str.contains(r"e-?85|flex", case=False)
     df["turbo_up"] = specs.str.contains(r"gtx?\d{2}|evo ?3|\d{2}g\b", case=False)
-
     df["has_exhaust_up"] = specs.str.contains(
         r"catback|downpipe|turboback|header|catless|pipe", case=False
     )
     df["has_intake_up"] = specs.str.contains(r"intake|airbox|cai|sri", case=False)
+    # Dev/test pulls and economy maps: not a max-power run for a client
+    df["is_test_run"] = specs.str.contains(
+        r"testing|\bdev\b|run pair|map slot|wgdc|economy", case=False
+    )
 
     # Tuning stage: "stage N" in the text, else 0 if stock with no parts and no psi
     df["tuning_stage"] = (
