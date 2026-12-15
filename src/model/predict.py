@@ -8,7 +8,7 @@ from typing import Any
 import pandas as pd
 import joblib
 from huggingface_hub import hf_hub_download
-from src.model.train import build_features
+from src.model.train import POWER_BINS, build_features
 
 HF_REPO_ID = "BoostMetrics/dyno-predictor-cobb"
 
@@ -26,5 +26,7 @@ def predict(
     """Return the prediction and its 80% range for one car."""
     features = build_features(car).reindex(columns=saved["columns"], fill_value=0)
     pred = float(saved["model"].predict(features)[0]) * factory_value
-    low, high = saved["intervals"].loc[car["factory_hp"].iloc[0], ["low", "high"]]
+    low, high = saved["intervals"].loc[
+        min(car["factory_hp"].iloc[0], POWER_BINS[-1]), ["low", "high"]
+    ]
     return pred, pred * float(low), pred * float(high)
