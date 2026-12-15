@@ -27,6 +27,13 @@ CAR_RENAME = {
     "EVO X GSR": "EVO X",
     "EVO X MR": "EVO X",
 }
+TURBO_REGEX = (
+    r"gtx?\d{2}|evo ?3|\d{2}g\b"
+    r"|turbo kit|turbo upgrade|upgraded turbo|big turbo"
+    r"|ams (?:upgraded )?turbo|fp (?:green|red|black|blue|hta)"
+    r"|avo \d{3}|blouch|turbonetics|greddy twin|vs400|sz55"
+    r"|ef2\.5|corksport turbo|efr|precision|borg"
+)
 
 
 def anonymize(name: str, salt: str) -> str:
@@ -53,16 +60,39 @@ def clean_car_info(raw: pd.DataFrame, salt: str) -> pd.DataFrame:
     df["boost_target"] = (
         specs.str.extract(r"(\d+(?:\.\d+)?)\s*psi", flags=re.IGNORECASE)[0]
     ).astype(float)
+
+    # Typos like "185psi" for 18.5: no real build runs above 60 psi
+    df.loc[df["boost_target"] > 60, "boost_target"] = pd.NA
     df["fuel_octane"] = (
         specs.str.extract(r"(\d{2,3})\s*oct", flags=re.IGNORECASE)[0]
     ).astype(float)
-    df["is_e85"] = specs.str.contains(r"e-?85|flex", case=False)
-    df["turbo_up"] = specs.str.contains(r"gtx?\d{2}|evo ?3|\d{2}g\b", case=False)
+
+    # Octane often written alone, like "Stage1 93 v100"
+    bare_octane = specs.str.extract(r"\b(9[1-4])\b")[0].astype(float)
+    df["fuel_octane"] = df["fuel_octane"].fillna(bare_octane)
+
+    # One fuel per run: pump by default, overwritten by E85 then race fuel
+    df["fuel_type"] = pd.NA
+    df.loc[df["fuel_octane"].notna(), "fuel_type"] = "pump"
+    df.loc[specs.str.contains(r"e-?85|flex", case=False), "fuel_type"] = "e85"
+    is_race = specs.str.contains(r"c16|ms109|race fuel|race gas", case=False)
+    df.loc[is_race & ~specs.str.contains("50/50"), "fuel_type"] = "race"
+    df["turbo_up"] = specs.str.contains(TURBO_REGEX, case=False)
+
+    # VF4x is stock on WRX STI only
+    df.loc[
+        ((specs.str.contains("vf4", case=False)) & (df["vehicle_model"] != "WRX STI")),
+        "turbo_up",
+    ] = True
 
     df["has_exhaust_up"] = specs.str.contains(
         r"catback|downpipe|turboback|header|catless|pipe", case=False
     )
     df["has_intake_up"] = specs.str.contains(r"intake|airbox|cai|sri", case=False)
+    # Dev/test pulls and economy maps: not a max-power run for a client
+    df["is_test_run"] = specs.str.contains(
+        r"testing|\bdev\b|run pair|map slot|wgdc|economy", case=False
+    )
 
     # Tuning stage: "stage N" in the text, else 0 if stock with no parts and no psi
     df["tuning_stage"] = (
