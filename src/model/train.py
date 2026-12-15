@@ -123,7 +123,7 @@ def upload_model(path: Path) -> None:
 
 
 def main() -> None:
-    """Train and save the power and torque ratio models."""
+    """Train and save the power and torque ratio model."""
     load_dotenv()
     df = load_data()
     print(f"{len(df)} runs used for training")
