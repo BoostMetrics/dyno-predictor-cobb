@@ -24,7 +24,11 @@ def predict(
     car: pd.DataFrame, saved: dict[str, Any], factory_value: float
 ) -> tuple[float, float, float]:
     """Return the prediction and its 80% range for one car."""
-    features = build_features(car).reindex(columns=saved["columns"], fill_value=0)
+    features = (
+        build_features(car)
+        .reindex(columns=saved["columns"], fill_value=0)
+        .astype(float)
+    )
     pred = float(saved["model"].predict(features)[0]) * factory_value
     low, high = saved["intervals"].loc[
         min(car["factory_hp"].iloc[0], POWER_BINS[-1]), ["low", "high"]
