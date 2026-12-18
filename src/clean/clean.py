@@ -76,7 +76,11 @@ def clean_car_info(raw: pd.DataFrame, salt: str) -> pd.DataFrame:
 
     # One fuel per run: pump by default, overwritten by E85 then race fuel
     df["fuel_type"] = pd.NA
+
     df.loc[df["fuel_octane"].notna(), "fuel_type"] = "pump"
+        # US pump fuel tops out around 94: 98+ is race fuel written without its name
+    df.loc[df["fuel_octane"] >= 98, "fuel_type"] = "race"
+
     df.loc[specs.str.contains(r"e-?85|flex", case=False), "fuel_type"] = "e85"
     is_race = specs.str.contains(r"c16|ms109|race fuel|race gas", case=False)
     df.loc[is_race & ~specs.str.contains("50/50"), "fuel_type"] = "race"

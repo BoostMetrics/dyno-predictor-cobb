@@ -49,9 +49,6 @@ def select_car(reference: pd.DataFrame) -> dict[str, Any]:
 
 def select_mods() -> dict[str, Any]:
     """Ask for the mods. An empty field or "I don't know" becomes None."""
-    boost_target = st.number_input(
-        "Boost target (psi)", value=None, min_value=0.0, max_value=60.0
-    )
 
     fuel_choice = st.selectbox("Fuel type", ["pump", "e85", "race", "I don't know"])
     fuel_type = None if fuel_choice == "I don't know" else fuel_choice
@@ -62,7 +59,7 @@ def select_mods() -> dict[str, Any]:
         )
     elif fuel_type == "race":
         fuel_octane = st.number_input(
-            "Fuel octane (US AKI)", value=None, min_value=100.0, max_value=120.0
+            "Fuel octane (US AKI)", value=None, min_value=98.0, max_value=120.0
         )
     else:
         fuel_octane = None
@@ -72,6 +69,14 @@ def select_mods() -> dict[str, Any]:
     has_intake_up = st.checkbox("Upgraded intake")
 
     stage_choice = st.selectbox("Stage", [0, 1, 2, 3, 4, 5, "I don't know"])
+
+    if stage_choice == 0:
+        boost_target = None
+    else:
+        boost_target = st.number_input(
+            "Boost target (psi)", value=None, min_value=0.0, max_value=60.0
+        )
+
     tuning_stage = stage_choice if isinstance(stage_choice, int) else None
 
     if tuning_stage == 0 and (turbo_up or has_intake_up or has_exhaust_up):
