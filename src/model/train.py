@@ -30,7 +30,7 @@ def load_data() -> pd.DataFrame:
 
 
 def build_features(df: pd.DataFrame) -> pd.DataFrame:
-    """Build model features: E85 octane, missing flags, one-hot fuel and car names."""
+    """Build model features: missing flags, one-hot fuel and car names."""
 
     feature = df[
         [
@@ -45,7 +45,6 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
         ]
     ].copy()
 
-    feature.loc[(df["fuel_type"] == "e85").fillna(False), "fuel_octane"] = 105
     for col in ["boost_target", "tuning_stage", "fuel_octane"]:
         feature[f"{col}_missing"] = feature[col].isna()
         feature[col] = feature[col].fillna(0)
