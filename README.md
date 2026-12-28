@@ -27,7 +27,7 @@ Two LightGBM models, one for peak power and one for peak torque, trained on
 |---|---|---|
 | Baseline (median power by make) | 15.6 % | — |
 | Power | **8.07 %** | **27.4 hp** |
-| Torque | **6.31 %** | **29.0 Nm** |
+| Torque | **6.28 %** | **28.7 Nm** |
 
 Validation: 5-fold GroupKFold by vehicle (year and model), so a car is never in
 training and test at the same time, like a new client. The baseline was measured
@@ -116,7 +116,7 @@ dataset Kaggle
 |---|---|---|
 | Référence de base (médiane de puissance par marque) | 15,6 % | — |
 | Puissance | **8,07 %** | **27,4 hp** |
-| Couple | **6,31 %** | **29,0 Nm** |
+| Couple | **6,28 %** | **28,7 Nm** |
 
 Validation : GroupKFold à 5 paquets par véhicule (année et modèle). Une voiture
 n'est jamais à la fois en entraînement et en test, comme un nouveau client. La
