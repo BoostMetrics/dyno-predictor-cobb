@@ -5,15 +5,18 @@
 """Train the dyno power and torque ratio models on run_summary."""
 
 from pathlib import Path
-
+import os
 import pandas as pd
 from sklearn.model_selection import GroupKFold
 from lightgbm import LGBMRegressor
 import joblib
+from dotenv import load_dotenv
+from huggingface_hub import HfApi
 
 MARTS_DIR = Path("data") / "marts"
 HP_MODEL_PATH = Path("models") / "hp_ratio_model.joblib"
 TQ_MODEL_PATH = Path("models") / "tq_ratio_model.joblib"
+HF_REPO_ID = "BoostMetrics/dyno-predictor-cobb"
 POWER_BINS = [0, 250, 450, 650]
 
 
@@ -27,7 +30,7 @@ def load_data() -> pd.DataFrame:
 
 
 def build_features(df: pd.DataFrame) -> pd.DataFrame:
-    """Build model features: E85 octane, missing flags, one-hot fuel and car names."""
+    """Build model features: missing flags, one-hot fuel and car names."""
 
     feature = df[
         [
@@ -42,7 +45,6 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
         ]
     ].copy()
 
-    feature.loc[(df["fuel_type"] == "e85").fillna(False), "fuel_octane"] = 105
     for col in ["boost_target", "tuning_stage", "fuel_octane"]:
         feature[f"{col}_missing"] = feature[col].isna()
         feature[col] = feature[col].fillna(0)
@@ -109,8 +111,19 @@ def compute_intervals(
     return pd.DataFrame({"low": ratio.quantile(0.1), "high": ratio.quantile(0.9)})
 
 
+def upload_model(path: Path) -> None:
+    """Upload one saved model file to the Hugging Face Hub."""
+    HfApi().upload_file(
+        path_or_fileobj=path,
+        path_in_repo=path.name,
+        repo_id=HF_REPO_ID,
+        token=os.environ["HF_TOKEN"],
+    )
+
+
 def main() -> None:
-    """Train and save the power and torque ratio model."""
+    """Train, save and upload the power and torque ratio models."""
+    load_dotenv()
     df = load_data()
     print(f"{len(df)} runs used for training")
     features = build_features(df)
@@ -129,6 +142,8 @@ def main() -> None:
         df["factory_tq_nm"],
         TQ_MODEL_PATH,
     )
+    upload_model(HP_MODEL_PATH)
+    upload_model(TQ_MODEL_PATH)
 
 
 if __name__ == "__main__":

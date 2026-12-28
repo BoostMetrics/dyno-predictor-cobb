@@ -27,6 +27,7 @@ CAR_RENAME = {
     "EVO X GSR": "EVO X",
     "EVO X MR": "EVO X",
 }
+
 TURBO_REGEX = (
     r"gtx?\d{2}|evo ?3|\d{2}g\b"
     r"|turbo kit|turbo upgrade|upgraded turbo|big turbo"
@@ -51,6 +52,8 @@ def clean_car_info(raw: pd.DataFrame, salt: str) -> pd.DataFrame:
     df["vehicle_make"] = df["Car"].str.extract(r"^\d{4} (\S+)")[0]
     df["vehicle_model"] = df["Car"].str.extract(r"^\d{4} \S+ (.+)$")[0]
     df["vehicle_model"] = df["vehicle_model"].replace(CAR_RENAME)
+    # 19 GT-R runs typed as "Tesla": a GT-R is always a Nissan
+    df.loc[df["vehicle_model"] == "GT-R", "vehicle_make"] = "Nissan"
     df["vehicle_key"] = df["vehicle_year"].astype(str) + "|" + df["vehicle_model"]
     df["date_test"] = pd.to_datetime(
         df["Date"], format="%m-%d-%Y %I:%M %p", errors="coerce"
@@ -73,7 +76,11 @@ def clean_car_info(raw: pd.DataFrame, salt: str) -> pd.DataFrame:
 
     # One fuel per run: pump by default, overwritten by E85 then race fuel
     df["fuel_type"] = pd.NA
+
     df.loc[df["fuel_octane"].notna(), "fuel_type"] = "pump"
+    # US pump fuel tops out around 94: 98+ is race fuel written without its name
+    df.loc[df["fuel_octane"] >= 98, "fuel_type"] = "race"
+
     df.loc[specs.str.contains(r"e-?85|flex", case=False), "fuel_type"] = "e85"
     is_race = specs.str.contains(r"c16|ms109|race fuel|race gas", case=False)
     df.loc[is_race & ~specs.str.contains("50/50"), "fuel_type"] = "race"
