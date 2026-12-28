@@ -8,9 +8,7 @@ from typing import Any
 import pandas as pd
 import joblib
 from huggingface_hub import hf_hub_download
-from src.model.train import POWER_BINS, build_features
-
-HF_REPO_ID = "BoostMetrics/dyno-predictor-cobb"
+from src.model.train import POWER_BINS, build_features, HF_REPO_ID
 
 
 def load_model(filename: str) -> dict[str, Any]:
