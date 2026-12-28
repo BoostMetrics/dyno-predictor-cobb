@@ -41,7 +41,7 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
             "has_exhaust_up",
             "has_intake_up",
             "tuning_stage",
-            "vehicle_year",
+            #            "vehicle_year",
         ]
     ].copy()
 

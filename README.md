@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/BoostMetrics/dyno-predictor-cobb/actions/workflows/ci.yml/badge.svg)](https://github.com/BoostMetrics/dyno-predictor-cobb/actions/workflows/ci.yml)
 
+**Try it / Essayer :** [dyno-predictor-cobb.streamlit.app](https://dyno-predictor-cobb.streamlit.app)
+
 [English](#english) · [Français](#français)
 
 ---
@@ -26,8 +28,8 @@ Two LightGBM models, one for peak power and one for peak torque, trained on
 | Model | MAPE | MAE |
 |---|---|---|
 | Baseline (median power by make) | 15.6 % | — |
-| Power | **8.07 %** | **27.4 hp** |
-| Torque | **6.28 %** | **28.7 Nm** |
+| Power | **7.97 %** | **27.0 hp** |
+| Torque | **6.15 %** | **28.3 Nm** |
 
 Validation: 5-fold GroupKFold by vehicle (year and model), so a car is never in
 training and test at the same time, like a new client. The baseline was measured
@@ -115,8 +117,8 @@ dataset Kaggle
 | Modèle | MAPE | MAE |
 |---|---|---|
 | Référence de base (médiane de puissance par marque) | 15,6 % | — |
-| Puissance | **8,07 %** | **27,4 hp** |
-| Couple | **6,28 %** | **28,7 Nm** |
+| Puissance | **7,97 %** | **27,0 hp** |
+| Couple | **6,15 %** | **28,3 Nm** |
 
 Validation : GroupKFold à 5 paquets par véhicule (année et modèle). Une voiture
 n'est jamais à la fois en entraînement et en test, comme un nouveau client. La
