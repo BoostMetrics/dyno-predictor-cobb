@@ -43,9 +43,10 @@ def anonymize(name: str, salt: str) -> str:
 
 
 def last_load(df: pd.DataFrame) -> pd.DataFrame:
-    """Keep only the rows of each run's latest load."""
-    latest = df.groupby("Run")["tec_load_ts"].transform("max")
-    return df[df["tec_load_ts"] == latest]
+    """Keep only the rows of the latest load: each load is a full snapshot."""
+    latest = df["tec_load_ts"].max()
+    kept: pd.DataFrame = df[df["tec_load_ts"] == latest]
+    return kept
 
 
 def clean_car_info(raw: pd.DataFrame, salt: str) -> pd.DataFrame:
