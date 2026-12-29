@@ -42,6 +42,12 @@ def anonymize(name: str, salt: str) -> str:
     return hashlib.sha256((salt + name).encode()).hexdigest()
 
 
+def last_load(df: pd.DataFrame) -> pd.DataFrame:
+    """Keep only the rows of each run's latest load."""
+    latest = df.groupby("Run")["tec_load_ts"].transform("max")
+    return df[df["tec_load_ts"] == latest]
+
+
 def clean_car_info(raw: pd.DataFrame, salt: str) -> pd.DataFrame:
     """Parse Car and Specs, anonymize Name and drop the raw text columns."""
     df = raw.copy()
@@ -146,8 +152,12 @@ def main() -> None:
     load_dotenv()
     salt = os.environ["SEL"]
 
-    car_info = clean_car_info(pd.read_parquet(RAW_DIR / "car_info.parquet"), salt)
-    dyno_runs = clean_dyno_runs(pd.read_parquet(RAW_DIR / "dyno_runs.parquet"))
+    car_info = clean_car_info(
+        last_load(pd.read_parquet(RAW_DIR / "car_info.parquet")), salt
+    )
+    dyno_runs = clean_dyno_runs(
+        last_load(pd.read_parquet(RAW_DIR / "dyno_runs.parquet"))
+    )
 
     # Keep only runs present in both tables
     common = set(car_info["run"]) & set(dyno_runs["run"])

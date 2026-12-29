@@ -16,7 +16,7 @@ RAW_DIR = Path("data") / "raw"
 
 
 def download_raw() -> None:
-    """Download the Kaggle CSV files and save them as Parquet with tec_load_ts."""
+    """Download the Kaggle CSV files and append them to data/raw with tec_load_ts."""
     source = Path(kagglehub.dataset_download(DATASET))
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     tec_load_ts = datetime.now(ZoneInfo("Europe/Paris"))
@@ -25,7 +25,11 @@ def download_raw() -> None:
         df = pd.read_csv(source / name)
         df["tec_load_ts"] = tec_load_ts
         output = RAW_DIR / name.replace(".csv", ".parquet")
+        if output.exists():
+            old = pd.read_parquet(output)
+            df = pd.concat([old, df], ignore_index=True)
         df.to_parquet(output, index=False)
+
         print(f"{name}: {len(df)} rows -> {output}")
 
 
